@@ -138,3 +138,5 @@ I use pytest and pytest.fixture to create dummy Pandas DataFrames. I write happy
 
 If bad structural data gets past the validation layer, it can corrupt the staging tables or cause the analytical layer to crash. Failing fast at the structural layer prevents bad data from propagating downstream."
 
+
+

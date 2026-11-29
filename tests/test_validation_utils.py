@@ -1,6 +1,8 @@
 import pandas as pd
 import pytest
 from src.utils.validation_utils import (
+    check_dates,
+    check_negative_values,
     check_required_columns,
     check_row_count,
     check_nulls,
@@ -65,3 +67,18 @@ def test_duplicates_fail(valid_df):
 
     with pytest.raises(ValueError, match="Duplicate check failed"):
         check_duplicates(valid_df, ["city", "date"])
+
+# --- Test Date and Negative Checks ---
+
+
+def test_check_dates_fails_on_future():
+    df = pd.DataFrame({"date": ["2023-01-01", "2099-12-31"]})
+    # Task 3: We assert that the failure message is clear!
+    with pytest.raises(ValueError, match="Found 1 dates in the future"):
+        check_dates(df, "date")
+
+
+def test_check_negative_values_fails():
+    df = pd.DataFrame({"temp": [25.0, -5.0], "rain": [0.0, 10.0]})
+    with pytest.raises(ValueError, match="Found 1 negative values in column 'temp'"):
+        check_negative_values(df, ["temp", "rain"])
