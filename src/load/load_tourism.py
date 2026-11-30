@@ -10,7 +10,7 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
-def load_tourism_data():
+def load_tourism_data(validated_data: list[dict]):
     # 1. Extract & Validate
     raw_data = extract_tourism_data()
     validated_data = validate_tourism_data(raw_data)

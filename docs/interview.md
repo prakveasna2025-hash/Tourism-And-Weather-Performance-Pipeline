@@ -139,4 +139,13 @@ I use pytest and pytest.fixture to create dummy Pandas DataFrames. I write happy
 If bad structural data gets past the validation layer, it can corrupt the staging tables or cause the analytical layer to crash. Failing fast at the structural layer prevents bad data from propagating downstream."
 
 
+# What is data reconciliation and why is it important?"
+
+Reconciliation is checking that the number of rows loaded into the warehouse matches the number of rows extracted from the source. It proves data completeness. Without it, you could silently lose data due to network drops or database constraints and never know."
+
+
+# "How do you ensure your pipeline fails loudly on bad data?"
+
+I build explicit validation functions that raise ValueError with detailed, human-readable messages. If a date is in the future or a value is negative, the Airflow task fails immediately, and the log tells the engineer exactly which column and row caused the issue."
+
 
