@@ -149,3 +149,17 @@ Reconciliation is checking that the number of rows loaded into the warehouse mat
 I build explicit validation functions that raise ValueError with detailed, human-readable messages. If a date is in the future or a value is negative, the Airflow task fails immediately, and the log tells the engineer exactly which column and row caused the issue."
 
 
+# How do you structure a pipeline that relies on multiple data sources?"
+
+I use a fan-out/fan-in architecture. I extract all the sources in parallel to save time. Then, I use a barrier task (validation) that depends on all the parallel extracts finishing successfully. This ensures I don't lo
+
+
+# What happens if one of your parallel extract tasks fails?"
+
+Because of the barrier validation task, the pipeline will halt before loading. The downstream load task will be marked as 'upstream_failed' and won't execute. This prevents data corruption."
+
+
+# Why separate the Extract and Load tasks instead of doing both in one Python script?"
+
+In orchestration, separation of concerns is key. If the database is down, I want to retry just the Load task without wasting time and API rate limits re-running the Extract task. It also allows me to parallelize extraction while keeping loads manageable."
+
