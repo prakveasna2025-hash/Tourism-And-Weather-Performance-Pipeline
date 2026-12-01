@@ -36,7 +36,10 @@ def extract_exchange_rate() -> list[dict]:
     # 4. Filter for our analysis window (2019-2023) to save space
     df = df[(df['date'] >= '2019-01-01') & (df['date'] <= '2023-12-31')]
 
-    # 5. Convert the DataFrame into a list of dictionaries for easy database insertion
+    # 5. Convert the date to a string so Airflow XComs don't crash
+    df['date'] = df['date'].dt.strftime('%Y-%m-%d')
+
+    # 6. Convert the DataFrame into a list of dictionaries for easy database insertion
     records = df.to_dict(orient='records')
 
     logger.info(f"Extracted {len(records)} exchange rate records.")

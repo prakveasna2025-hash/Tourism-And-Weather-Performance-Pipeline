@@ -46,7 +46,7 @@ def load_exchange_rate():
     values = [
         (
             # Convert pandas Timestamp to string
-            row['date'].strftime('%Y-%m-%d'),
+            row['date'],  # It's already a string now!
             str(row['purchase']),
             str(row['sale']),
             str(row['midpoint']),
