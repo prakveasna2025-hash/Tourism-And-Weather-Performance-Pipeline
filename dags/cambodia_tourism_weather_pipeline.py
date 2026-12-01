@@ -1,16 +1,15 @@
-from airflow.decorators import dag, task
-from datetime import datetime
+import time
 import logging
+from datetime import datetime, timedelta
+from airflow.decorators import dag, task
 
 # Import our custom code from src/
 from src.extract.tourism import extract_tourism_data
-from src.extract.weather import extract_weather_city, CITIES
+from src.extract.weather import extract_weather_city
 from src.extract.exchange_rate import extract_exchange_rate
 
 from src.transform.validate_tourism import validate_tourism_data
 from src.transform.validate_weather import validate_weather_data
-# Note: Exchange rate validation is currently handled inside the loader or simple enough
-# to just run during the extract step in this DAG.
 
 from src.load.load_tourism import load_tourism_data
 from src.load.load_weather import load_weather_data
@@ -24,12 +23,23 @@ CITY_CONFIGS = [
     {"name": "Sihanoukville", "lat": 10.6253, "lon": 103.5234}
 ]
 
+# ★ TASK 2: Retries with exponential backoff
+default_args = {
+    "owner": "data_team",
+    "retries": 3,
+    "retry_delay": timedelta(minutes=2),
+    "retry_exponential_backoff": True,  # Waits 2m, then 4m, then 8m
+    "max_retry_delay": timedelta(minutes=15)
+}
+
 
 @dag(
     dag_id="cambodia_tourism_weather_pipeline",
-    start_date=datetime(2024, 1, 1),
-    schedule=None,
-    catchup=False,
+    default_args=default_args,
+    start_date=datetime(2019, 1, 1),
+    schedule="0 0 5 * *",  # ★ TASK 1: Cron for midnight on the 5th of every month
+    catchup=True,          # Backfill from 2019
+    max_active_runs=1,     # Prevent parallel backfills from crashing the DB
     tags=["tourism", "weather", "exchange", "master_pipeline"]
 )
 def cambodia_pipeline():
@@ -37,15 +47,52 @@ def cambodia_pipeline():
     # --- 1. PARALLEL EXTRACT TASKS ---
     @task
     def extract_tourism():
-        return extract_tourism_data()
+        # ★ TASK 3: Professional Logging
+        start_time = time.time()
+        logger.info("Starting extraction: MOT Tourism API")
+        try:
+            data = extract_tourism_data()
+            duration = round(time.time() - start_time, 2)
+            logger.info(
+                f"SUCCESS: Extracted {len(data)} rows from Tourism API in {duration} seconds.")
+            return data
+        except Exception as e:
+            logger.error(f"FAILED: Tourism API extraction failed. Error: {e}")
+            raise
 
     @task
     def extract_weather(city_config: dict):
-        return extract_weather_city(city_config["name"], city_config["lat"], city_config["lon"])
+        # ★ TASK 3: Professional Logging
+        start_time = time.time()
+        logger.info(
+            f"Starting extraction: Open-Meteo API for {city_config['name']}")
+        try:
+            data = extract_weather_city(
+                city_config["name"], city_config["lat"], city_config["lon"])
+            duration = round(time.time() - start_time, 2)
+            logger.info(
+                f"SUCCESS: Extracted {len(data)} rows for {city_config['name']} in {duration} seconds.")
+            return data
+        except Exception as e:
+            logger.error(
+                f"FAILED: Weather extraction failed for {city_config['name']}. Error: {e}")
+            raise
 
     @task
     def extract_exchange():
-        return extract_exchange_rate()
+        # ★ TASK 3: Professional Logging
+        start_time = time.time()
+        logger.info("Starting extraction: NBC Exchange Rate CSV")
+        try:
+            data = extract_exchange_rate()
+            duration = round(time.time() - start_time, 2)
+            logger.info(
+                f"SUCCESS: Extracted {len(data)} rows from Exchange Rate CSV in {duration} seconds.")
+            return data
+        except Exception as e:
+            logger.error(
+                f"FAILED: Exchange Rate extraction failed. Error: {e}")
+            raise
 
     # Trigger parallel extracts
     tourism_raw = extract_tourism()
@@ -64,7 +111,7 @@ def cambodia_pipeline():
         valid_tourism = validate_tourism_data(tourism_data)
         valid_weather = validate_weather_data(flat_weather)
 
-        # Exchange rate is already clean, we just pass it through or do basic checks
+        # Exchange rate is already clean, we just pass it through
         valid_exchange = exchange_data
 
         return {
@@ -84,7 +131,7 @@ def cambodia_pipeline():
         # 1. Load Tourism
         load_tourism_data(data["tourism"])
 
-        # 2. Load Weather (we need to group it back by city because the loader expects one city at a time)
+        # 2. Load Weather (group it back by city)
         weather_rows = data["weather"]
         cities = set(row["city"] for row in weather_rows)
         for city in cities:
