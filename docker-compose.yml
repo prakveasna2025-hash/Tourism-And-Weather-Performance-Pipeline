@@ -13,6 +13,7 @@ x-airflow-common: &airflow-common
   volumes:
     - ./dags:/opt/airflow/dags
     - ./src:/opt/airflow/src # Airflow can actually see our src/ code.
+    - ./data:/opt/airflow/data
     - ./include:/opt/airflow/include # <--- ADD THIS LINE
     - ./logs:/opt/airflow/logs
     - ./plugins:/opt/airflow/plugins

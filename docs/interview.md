@@ -163,3 +163,22 @@ Because of the barrier validation task, the pipeline will halt before loading. T
 
 In orchestration, separation of concerns is key. If the database is down, I want to retry just the Load task without wasting time and API rate limits re-running the Extract task. It also allows me to parallelize extraction while keeping loads manageable."
 
+
+
+# How do you handle pipeline backfills without crashing your database?"
+
+I set max_active_runs=1 on the DAG. This forces Airflow to process backfill dates sequentially rather than spawning 50 parallel runs that exhaust database connection pools."
+
+
+# How do you pass data between Airflow tasks?"
+
+I use XComs by returning values from @task functions. However, because XComs are saved as JSON, I always ensure the returned data is JSON-serializable, converting Pandas Timestamps or Numpy arrays to native Python strings and ints first."
+
+
+# What happens if one of your parallel extract tasks fails?"
+
+The downstream validation task acts as a barrier. It will not run until all extracts succeed. The failed extract will retry 3 times with exponential backoff. If it still fails, the pipeline halts without loading partial data."
+
+#  Why an Audit Table? (Interview Gold)
+
+If your pipeline runs 100 times a day, how do you know which runs succeeded and how long they took? You create an audit table. Every time a pipeline runs, it writes a row to this table saying: "I started at 10:00, finished at 10:05, loaded 1,826 rows, and status was SUCCESS." This is exactly what production Data Engineers do to monitor pipelines.
