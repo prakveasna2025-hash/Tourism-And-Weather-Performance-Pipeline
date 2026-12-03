@@ -1,3 +1,6 @@
+from airflow.providers.postgres.hooks.postgres import PostgresHook
+import os
+import json
 import time
 import logging
 from datetime import datetime, timedelta
@@ -31,6 +34,160 @@ default_args = {
     "retry_exponential_backoff": True,  # Waits 2m, then 4m, then 8m
     "max_retry_delay": timedelta(minutes=15)
 }
+
+
+# Import our custom code from src/
+
+
+logger = logging.getLogger(__name__)
+
+CITY_CONFIGS = [
+    {"name": "Phnom Penh", "lat": 11.5564, "lon": 104.9282},
+    {"name": "Siem Reap", "lat": 13.3671, "lon": 103.8448},
+    {"name": "Sihanoukville", "lat": 10.6253, "lon": 103.5234}
+]
+
+default_args = {
+    "owner": "data_team",
+    "retries": 3,
+    "retry_delay": timedelta(minutes=2),
+    "retry_exponential_backoff": True,
+    "max_retry_delay": timedelta(minutes=15)
+}
+
+
+@dag(
+    dag_id="cambodia_tourism_weather_pipeline",
+    default_args=default_args,
+    start_date=datetime(2019, 1, 1),
+    schedule="0 0 5 * *",
+    catchup=True,
+    max_active_runs=1,
+    tags=["tourism", "weather", "exchange", "master_pipeline"]
+)
+def cambodia_pipeline():
+
+    # --- 1. PARALLEL EXTRACT TASKS ---
+    @task
+    def extract_tourism(**context):
+        start_time = time.time()
+        # ★ TASK 2: Use data_interval_start/end
+        start_date = context["data_interval_start"].strftime('%Y-%m-%d')
+        end_date = context["data_interval_end"].strftime('%Y-%m-%d')
+
+        logger.info(f"Extracting Tourism data for {start_date} to {end_date}")
+        data = extract_tourism_data()  # Note: assumes this fetches all data for now
+
+        # Save to file
+        file_path = f"/opt/airflow/data/raw/tourism_{start_date}.json"
+        with open(file_path, 'w') as f:
+            json.dump(data, f, default=str)
+
+        duration = round(time.time() - start_time, 2)
+        logger.info(
+            f"SUCCESS: Extracted {len(data)} rows in {duration} seconds.")
+
+        # ★ TASK 1: Pass metadata via XCom, NOT the data!
+        return {"file_path": file_path, "row_count": len(data), "start_date": start_date, "end_date": end_date}
+
+    @task
+    def extract_weather(city_config: dict, **context):
+        start_time = time.time()
+        start_date = context["data_interval_start"].strftime('%Y-%m-%d')
+        end_date = context["data_interval_end"].strftime('%Y-%m-%d')
+
+        logger.info(
+            f"Extracting Weather for {city_config['name']} ({start_date} to {end_date})")
+        data = extract_weather_city(
+            city_config["name"], city_config["lat"], city_config["lon"], start_date, end_date)
+
+        file_path = f"/opt/airflow/data/raw/weather_{city_config['name']}_{start_date}.json"
+        with open(file_path, 'w') as f:
+            json.dump(data, f, default=str)
+
+        duration = round(time.time() - start_time, 2)
+        logger.info(
+            f"SUCCESS: Extracted {len(data)} rows for {city_config['name']} in {duration} seconds.")
+
+        return {"file_path": file_path, "row_count": len(data), "start_date": start_date, "end_date": end_date}
+
+    @task
+    def extract_exchange(**context):
+        start_time = time.time()
+        start_date = context["data_interval_start"].strftime('%Y-%m-%d')
+        end_date = context["data_interval_end"].strftime('%Y-%m-%d')
+
+        logger.info(f"Extracting Exchange Rate ({start_date} to {end_date})")
+        data = extract_exchange_rate(start_date, end_date)
+
+        file_path = f"/opt/airflow/data/raw/exchange_{start_date}.json"
+        with open(file_path, 'w') as f:
+            json.dump(data, f, default=str)
+
+        duration = round(time.time() - start_time, 2)
+        logger.info(
+            f"SUCCESS: Extracted {len(data)} rows in {duration} seconds.")
+
+        return {"file_path": file_path, "row_count": len(data), "start_date": start_date, "end_date": end_date}
+
+    tourism_meta = extract_tourism()
+    weather_meta = extract_weather.expand(city_config=CITY_CONFIGS)
+    exchange_meta = extract_exchange()
+
+    # --- 2. VALIDATION & LOAD (Depends on all extracts) ---
+    @task
+    def validate_and_load(tourism_meta: dict, weather_meta: list, exchange_meta: dict, **context):
+        logger.info("Starting Validation and Load phase...")
+
+        # Read Tourism
+        with open(tourism_meta["file_path"], 'r') as f:
+            tourism_data = json.load(f)
+        valid_tourism = validate_tourism_data(tourism_data)
+        load_tourism_data(valid_tourism)
+
+        # Read Weather (list of dicts from mapped tasks)
+        total_weather_rows = 0
+        for meta in weather_meta:
+            with open(meta["file_path"], 'r') as f:
+                weather_data = json.load(f)
+            valid_weather = validate_weather_data(weather_data)
+            load_weather_data(valid_weather)
+            total_weather_rows += len(valid_weather)
+
+        # Read Exchange
+        with open(exchange_meta["file_path"], 'r') as f:
+            exchange_data = json.load(f)
+        load_exchange_rate(exchange_data)
+
+        # ★ TASK 3: Write to Audit Table
+        total_rows = tourism_meta["row_count"] + \
+            total_weather_rows + exchange_meta["row_count"]
+
+        hook = PostgresHook(postgres_conn_id="postgres_warehouse")
+        conn = hook.get_conn()
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO analytics.pipeline_runs (dag_run_id, pipeline_name, status, rows_loaded)
+            VALUES (%s, %s, %s, %s)
+        """, (context["run_id"], "cambodia_master", "SUCCESS", total_rows))
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        return f"Loaded {total_rows} total rows."
+
+    # The dependency chain
+    result = validate_and_load(tourism_meta, weather_meta, exchange_meta)
+
+    # --- 4. SUMMARY ---
+    @task
+    def summary(status: str):
+        logger.info(f"PIPELINE SUMMARY: {status}")
+
+    summary(result)
+
+
+cambodia_pipeline()
 
 
 @dag(
