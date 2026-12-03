@@ -2,11 +2,13 @@ import logging
 from src.utils.http_client import fetch_json
 
 logger = logging.getLogger(__name__)
-basicConfig = logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
 
 
-def extract_tourism_data() -> list[dict]:
+def extract_tourism_data(start_date: str = None, end_date: str = None) -> list[dict]:
     """
     Extracts tourism data from the MEF Data EF API, handling pagination.
     """
@@ -42,6 +44,17 @@ def extract_tourism_data() -> list[dict]:
                            ) if row["number_of_tourists"] is not None else None
         month_str = str(row["months"]).strip(
         ) if row["months"] is not None else None
+
+        # ★ NEW: Filter by year if dates are provided
+        if start_date and end_date:
+            start_year = int(start_date[:4])
+            end_year = int(end_date[:4])
+
+            if year_str is not None:
+                year_int = int(year_str)
+                # If the row's year is outside the Airflow window, skip it
+                if not (start_year <= year_int <= end_year):
+                    continue
 
         cleaned_data.append({
             "year": year_str,

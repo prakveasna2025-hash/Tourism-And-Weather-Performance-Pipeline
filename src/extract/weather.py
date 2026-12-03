@@ -12,7 +12,7 @@ CITIES = {
 }
 
 
-def extract_weather_city(city_name: str, lat: float, lon: float) -> list[dict]:
+def extract_weather_city(city_name: str, lat: float, lon: float, start_date: str, end_date: str) -> list[dict]:
     """
     Extracts historical weather data for a single city and reshapes it into rows.
     """
@@ -21,8 +21,8 @@ def extract_weather_city(city_name: str, lat: float, lon: float) -> list[dict]:
     params = {
         "latitude": lat,
         "longitude": lon,
-        "start_date": "2019-01-01",
-        "end_date": "2023-12-31",
+        "start_date": start_date,
+        "end_date": end_date,
         "daily": "temperature_2m_mean,precipitation_sum,relative_humidity_2m_mean,wind_speed_10m_max",
         "timezone": "Asia/Phnom_Penh"
     }

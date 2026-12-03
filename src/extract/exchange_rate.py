@@ -5,7 +5,7 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-def extract_exchange_rate() -> list[dict]:
+def extract_exchange_rate(start_date: str, end_date: str) -> list[dict]:
     """
     Extracts the exchange rate CSV from the raw data folder.
     Standardizes the date format and handles encoding issues.
@@ -34,7 +34,7 @@ def extract_exchange_rate() -> list[dict]:
     df['date'] = pd.to_datetime(df['date'], format='%m/%d/%Y')
 
     # 4. Filter for our analysis window (2019-2023) to save space
-    df = df[(df['date'] >= '2019-01-01') & (df['date'] <= '2023-12-31')]
+    df = df[(df['date'] >= start_date) & (df['date'] <= end_date)]
 
     # 5. Convert the date to a string so Airflow XComs don't crash
     df['date'] = df['date'].dt.strftime('%Y-%m-%d')
