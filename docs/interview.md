@@ -182,3 +182,17 @@ The downstream validation task acts as a barrier. It will not run until all extr
 #  Why an Audit Table? (Interview Gold)
 
 If your pipeline runs 100 times a day, how do you know which runs succeeded and how long they took? You create an audit table. Every time a pipeline runs, it writes a row to this table saying: "I started at 10:00, finished at 10:05, loaded 1,826 rows, and status was SUCCESS." This is exactly what production Data Engineers do to monitor pipelines.
+  
+
+# How do you pass large datasets between Airflow tasks?"
+
+I don't pass them directly via XCom, as it will bloat the metadata database and cause JSON serialization errors. Instead, I save the dataset to a file (like JSON or Parquet) in an S3 bucket or local disk, and pass the file path and row count through XCom."
+
+
+# What is data_interval_start in Airflow?"
+
+It represents the start of the time window that the DAG run is responsible for. I use it to make my pipelines incremental—extracting only the data that falls within that specific window instead of pulling the entire history every time."
+
+# How do you monitor the success of your pipelines?"
+
+I build an audit table (e.g., pipeline_runs) into the data warehouse. Every time a DAG runs, it writes a row with the run ID, status, row count, and error messages. This makes it easy to query and build dashboards for data pipeline health."
