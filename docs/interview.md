@@ -196,3 +196,9 @@ It represents the start of the time window that the DAG run is responsible for. 
 # How do you monitor the success of your pipelines?"
 
 I build an audit table (e.g., pipeline_runs) into the data warehouse. Every time a DAG runs, it writes a row with the run ID, status, row count, and error messages. This makes it easy to query and build dashboards for data pipeline health."
+
+# Watermark vs. Schedule
+
+Schedule-based (Day 22): "The calendar says it's January 2019, so I will fetch January 2019 data." If your pipeline breaks for 3 days and you restart it, Airflow will run the missed days. But what if you run a manual run? It fetches today's window.
+
+Watermark-based (Day 23): "Let me ask the database: What is the maximum date you currently have? Okay, 2023-12-31? Then I will only fetch 2024-01-01 to today." This is the most bulletproof way to ensure you never miss data and never duplicate data, even if your Airflow schedule gets messed up.

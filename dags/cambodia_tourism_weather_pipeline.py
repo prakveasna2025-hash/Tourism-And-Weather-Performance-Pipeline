@@ -18,6 +18,8 @@ from src.load.load_tourism import load_tourism_data
 from src.load.load_weather import load_weather_data
 from src.load.load_exchange_rate import load_exchange_rate
 
+from src.utils.db_utils import get_latest_loaded_date
+
 logger = logging.getLogger(__name__)
 
 CITY_CONFIGS = [
@@ -71,14 +73,25 @@ def cambodia_pipeline():
     @task
     def extract_tourism(**context):
         start_time = time.time()
-        # ★ TASK 2: Use data_interval_start/end
-        start_date = context["data_interval_start"].strftime('%Y-%m-%d')
+
+        # Since tourism is monthly, we query the max year from the DB
+        from airflow.providers.postgres.hooks.postgres import PostgresHook
+        hook = PostgresHook(postgres_conn_id="postgres_warehouse")
+        conn = hook.get_conn()
+        cursor = conn.cursor()
+        cursor.execute("SELECT MAX(year) FROM raw.tourism_monthly;")
+        max_year = cursor.fetchone()[0]
+        cursor.close()
+        conn.close()
+
+        # If DB is empty, start from 2019. Otherwise, start from the latest year
+        start_date = f"{max_year}-01-01" if max_year else "2019-01-01"
         end_date = context["data_interval_end"].strftime('%Y-%m-%d')
 
-        logger.info(f"Extracting Tourism data for {start_date} to {end_date}")
-        data = extract_tourism_data()  # Note: assumes this fetches all data for now
+        logger.info(
+            f"Extracting Tourism data (Watermark Year: {start_date} to {end_date})")
+        data = extract_tourism_data(start_date, end_date)
 
-        # Save to file
         file_path = f"/opt/airflow/data/raw/tourism_{start_date}.json"
         with open(file_path, 'w') as f:
             json.dump(data, f, default=str)
@@ -87,19 +100,25 @@ def cambodia_pipeline():
         logger.info(
             f"SUCCESS: Extracted {len(data)} rows in {duration} seconds.")
 
-        # ★ TASK 1: Pass metadata via XCom, NOT the data!
         return {"file_path": file_path, "row_count": len(data), "start_date": start_date, "end_date": end_date}
 
     @task
     def extract_weather(city_config: dict, **context):
         start_time = time.time()
-        start_date = context["data_interval_start"].strftime('%Y-%m-%d')
+
+        # ★ TASK 1 & 2: Get the watermark from the database!
+        # We ask Postgres: What is the max date in raw.weather_daily for 'time'?
+        start_date = get_latest_loaded_date("raw.weather_daily", "time")
+
+        # Use today's date (or Airflow's end date) as the end of the window
         end_date = context["data_interval_end"].strftime('%Y-%m-%d')
 
         logger.info(
             f"Extracting Weather for {city_config['name']} ({start_date} to {end_date})")
+
         data = extract_weather_city(
-            city_config["name"], city_config["lat"], city_config["lon"], start_date, end_date)
+            city_config["name"], city_config["lat"], city_config["lon"], start_date, end_date
+        )
 
         file_path = f"/opt/airflow/data/raw/weather_{city_config['name']}_{start_date}.json"
         with open(file_path, 'w') as f:
@@ -107,17 +126,21 @@ def cambodia_pipeline():
 
         duration = round(time.time() - start_time, 2)
         logger.info(
-            f"SUCCESS: Extracted {len(data)} rows for {city_config['name']} in {duration} seconds.")
+            f"SUCCESS: Extracted {len(data)} rows for {city_config['name']} in {duration} seconds."
+        )
 
         return {"file_path": file_path, "row_count": len(data), "start_date": start_date, "end_date": end_date}
 
     @task
     def extract_exchange(**context):
         start_time = time.time()
-        start_date = context["data_interval_start"].strftime('%Y-%m-%d')
+
+        # Get watermark for Exchange Rate (column is 'date')
+        start_date = get_latest_loaded_date("raw.exchange_rate_daily", "date")
         end_date = context["data_interval_end"].strftime('%Y-%m-%d')
 
         logger.info(f"Extracting Exchange Rate ({start_date} to {end_date})")
+
         data = extract_exchange_rate(start_date, end_date)
 
         file_path = f"/opt/airflow/data/raw/exchange_{start_date}.json"
@@ -129,7 +152,6 @@ def cambodia_pipeline():
             f"SUCCESS: Extracted {len(data)} rows in {duration} seconds.")
 
         return {"file_path": file_path, "row_count": len(data), "start_date": start_date, "end_date": end_date}
-
     tourism_meta = extract_tourism()
     weather_meta = extract_weather.expand(city_config=CITY_CONFIGS)
     exchange_meta = extract_exchange()
