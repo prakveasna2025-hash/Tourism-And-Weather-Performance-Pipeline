@@ -202,3 +202,19 @@ I build an audit table (e.g., pipeline_runs) into the data warehouse. Every time
 Schedule-based (Day 22): "The calendar says it's January 2019, so I will fetch January 2019 data." If your pipeline breaks for 3 days and you restart it, Airflow will run the missed days. But what if you run a manual run? It fetches today's window.
 
 Watermark-based (Day 23): "Let me ask the database: What is the maximum date you currently have? Okay, 2023-12-31? Then I will only fetch 2024-01-01 to today." This is the most bulletproof way to ensure you never miss data and never duplicate data, even if your Airflow schedule gets messed up.
+
+
+# How do you handle incremental data loads in your pipeline?"
+
+I use a watermark strategy. Before extracting, the pipeline queries the destination database for the maximum loaded date. It then uses that date as the start date for the API call, ensuring we only fetch new or changed data."
+
+
+# How do you handle overlapping or duplicate data from incremental loads?"
+
+I always implement an Upsert (ON CONFLICT DO UPDATE) at the load stage. If the watermark causes an overlap (e.g., fetching the same day twice), the database will update the existing record rather than throwing a primary key violation."
+
+
+# What is the difference between full-refresh and incremental loading?"
+
+
+Full-refresh truncates and reloads the entire table. It's simple but slow and expensive. Incremental loading only fetches data since the last successful run. It's much faster and cheaper, but requires more complex logic (watermarks, upserts)."
