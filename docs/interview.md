@@ -218,3 +218,21 @@ I always implement an Upsert (ON CONFLICT DO UPDATE) at the load stage. If the w
 
 
 Full-refresh truncates and reloads the entire table. It's simple but slow and expensive. Incremental loading only fetches data since the last successful run. It's much faster and cheaper, but requires more complex logic (watermarks, upserts)."
+
+
+# How do you backfill a new pipeline without crashing your database?"
+
+I set max_active_runs=1 on the DAG. This forces Airflow to process historical dates sequentially rather than spawning dozens of parallel runs. I also ensure my loaders use Upserts."
+
+
+# If a pipeline crashes, how do you safely rerun it?"
+
+Because I use a Watermark strategy (querying MAX(date)) and an Upsert strategy (ON CONFLICT DO UPDATE), the pipeline is idempotent. Rerunning it only fetches missing data and safely updates overlapping data."
+
+# Why not pass the DataFrame via XCom?"
+
+XComs are stored in Airflow's metadata database. Passing thousands of rows will bloat the DB and crash the worker with serialization errors. I save the data to JSON/Parquet and pass the file path instead."
+
+# How does Airflow execute a historical backfill?"
+
+Airflow creates a separate DAG Run for every interval between the start_date and the current date. In the UI, you see them as queued (empty) boxes. By setting max_active_runs=1, Airflow ensures these backfill runs execute sequentially, starting from the oldest date, preventing database overload."
