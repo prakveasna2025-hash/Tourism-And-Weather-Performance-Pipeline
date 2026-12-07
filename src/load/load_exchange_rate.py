@@ -33,8 +33,8 @@ def load_exchange_rate():
     # 2. Connect to Database (using the external port 5435 from your host machine)
     # Note: We use localhost because this script runs on your laptop, not inside Docker.
     conn = psycopg2.connect(
-        host="localhost",
-        port=5435,
+        host=os.getenv("WAREHOUSE_HOST", "postgres-warehouse"),
+        port=os.getenv("WAREHOUSE_PORT", "5432"),
         dbname=os.getenv("WAREHOUSE_DB", "tourism_weather_dw"),
         user=os.getenv("WAREHOUSE_USER", "warehouse"),
         password=os.getenv("WAREHOUSE_PASS", "warehouse")

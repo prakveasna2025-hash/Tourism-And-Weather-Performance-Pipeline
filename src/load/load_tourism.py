@@ -15,9 +15,9 @@ def load_tourism_data(validated_data: list[dict]):
     raw_data = extract_tourism_data()
     validated_data = validate_tourism_data(raw_data)
 
-    # 2. Connect to Database
     conn = psycopg2.connect(
-        host="localhost", port=5435,
+        host=os.getenv("WAREHOUSE_HOST", "postgres-warehouse"),
+        port=os.getenv("WAREHOUSE_PORT", "5432"),
         dbname=os.getenv("WAREHOUSE_DB", "tourism_weather_dw"),
         user=os.getenv("WAREHOUSE_USER", "warehouse"),
         password=os.getenv("WAREHOUSE_PASS", "warehouse")
