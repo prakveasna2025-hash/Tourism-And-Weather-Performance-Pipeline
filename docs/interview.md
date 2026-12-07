@@ -236,3 +236,4 @@ XComs are stored in Airflow's metadata database. Passing thousands of rows will 
 # How does Airflow execute a historical backfill?"
 
 Airflow creates a separate DAG Run for every interval between the start_date and the current date. In the UI, you see them as queued (empty) boxes. By setting max_active_runs=1, Airflow ensures these backfill runs execute sequentially, starting from the oldest date, preventing database overload."
+

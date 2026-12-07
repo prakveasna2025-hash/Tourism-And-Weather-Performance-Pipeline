@@ -82,3 +82,8 @@ If a loop runs inside a single task, a failure in one iteration fails the whole 
 Inside a Docker container, localhost refers to the container itself, not the host machine. To reach another container, you must use the Docker Compose service name (e.g., postgres-warehouse) and the internal container port (e.g., 5432)."
 
 
+# Monitor mean:
+
+In data engineering, to monitor means continuously watching, measuring, and alerting on the health, performance, and data quality of your pipelines, orchestrators, and databases—so you catch silent failures or bad data before downstream users or dashboards notice.
+
+
