@@ -87,3 +87,21 @@ Inside a Docker container, localhost refers to the container itself, not the hos
 In data engineering, to monitor means continuously watching, measuring, and alerting on the health, performance, and data quality of your pipelines, orchestrators, and databases—so you catch silent failures or bad data before downstream users or dashboards notice.
 
 
+# Serialization mean:
+
+Serialization is the process of converting an in-memory object or complex data structure (like a Pandas DataFrame, a Python dictionary, or a Timestamp object) into a standardized format—such as JSON, CSV, Parquet, or a raw byte stream—so it can be stored on disk, saved in a database, or sent over a network to another program.
+
+# How do you backfill a new pipeline without crashing your database?"
+
+I set max_active_runs=1 on the DAG. This forces Airflow to process historical dates sequentially rather than spawning dozens of parallel runs. I also ensure my loaders use Upserts."
+
+# Your Airflow task keeps failing with an old error even after you pushed a fix. What do you do?"
+
+Airflow often caches Python bytecode (__pycache__). I clear the cache on my local disk, restart the Airflow scheduler and workers, and clear the task instance in the UI."
+
+
+# How do you handle an API that returns 0 rows for a specific time window?"
+
+
+I add guard clauses (if not data: return) in my validation and load functions. An empty batch is not an error; it just means there is no new data to process, so the pipeline should gracefully skip it and continue."
+
