@@ -245,3 +245,17 @@ A Star Schema is a dimensional model with a central Fact table containing metric
 # What is the difference between a Fact and a Dimension?"
 
 In dimensional modeling (such as a Star Schema), Fact tables store the measurable events or numbers of a business process, while Dimension tables store the descriptive context ("who, what, where, when, and why") that gives those numbers meaning.
+
+# What is 'grain' in a data warehouse?"
+
+Grain is what a single row in a table represents. For example, a daily weather table has a daily grain, while a tourism table has a monthly grain. You must align grains before joining tables, otherwise you get data duplication (fan-out)."
+
+# How do you align daily data with monthly data?"
+
+I aggregate the daily data to the monthly level using GROUP BY on the year and month, and apply functions like AVG() or SUM(). Then I can join it safely to the monthly tables."
+
+# Why round decimal numbers in SQL?"
+
+To reduce floating-point noise and present clean, readable metrics to business stakeholders. I typically use NUMERIC(8,2) to ensure exact precision."
+
+
