@@ -1,4 +1,5 @@
 -- 1. Load Weather Facts
+-- 1. Load Weather Facts
 INSERT INTO analytics.fact_weather_daily (date_id, location_id, temperature_c, precipitation_mm, humidity_pct, wind_speed_kmh)
 SELECT 
     d.date_id,

@@ -237,3 +237,11 @@ XComs are stored in Airflow's metadata database. Passing thousands of rows will 
 
 Airflow creates a separate DAG Run for every interval between the start_date and the current date. In the UI, you see them as queued (empty) boxes. By setting max_active_runs=1, Airflow ensures these backfill runs execute sequentially, starting from the oldest date, preventing database overload."
 
+
+# What is a Star Schema and why use it?"
+
+A Star Schema is a dimensional model with a central Fact table containing metrics and foreign keys, surrounded by Dimension tables containing descriptive attributes. It's optimized for fast analytical queries (OLAP) because it minimizes complex joins."
+
+# What is the difference between a Fact and a Dimension?"
+
+In dimensional modeling (such as a Star Schema), Fact tables store the measurable events or numbers of a business process, while Dimension tables store the descriptive context ("who, what, where, when, and why") that gives those numbers meaning.
