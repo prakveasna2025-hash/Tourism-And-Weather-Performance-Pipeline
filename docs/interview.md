@@ -259,3 +259,7 @@ I aggregate the daily data to the monthly level using GROUP BY on the year and m
 To reduce floating-point noise and present clean, readable metrics to business stakeholders. I typically use NUMERIC(8,2) to ensure exact precision."
 
 
+#  Why do we test the database? (Interview Gold)
+
+In the real world, you don't just test your Python code; you test the data itself. This is called Data Observability.
+We will use pytest (which we set up on Day 12) to run SQL queries against our PostgreSQL warehouse. If a query finds bad data (like a negative tourist count), the test fails and alerts the Data Engineer.
