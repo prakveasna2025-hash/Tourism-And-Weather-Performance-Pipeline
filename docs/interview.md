@@ -263,3 +263,16 @@ To reduce floating-point noise and present clean, readable metrics to business s
 
 In the real world, you don't just test your Python code; you test the data itself. This is called Data Observability.
 We will use pytest (which we set up on Day 12) to run SQL queries against our PostgreSQL warehouse. If a query finds bad data (like a negative tourist count), the test fails and alerts the Data Engineer.
+
+# "How do you test the data in your warehouse?"
+
+I write automated tests that query the warehouse using assertions. For example, I check for impossible values (like negative rainfall), future dates, and duplicate primary keys. If any assertion fails, the CI/CD pipeline blocks the deployment."
+
+# Your tests pass locally but fail in the CI/CD pipeline. Why?"
+
+It's usually a network context issue. My local test might point to localhost:5435, but the CI/CD runner expects to connect via the Docker internal network (e.g., postgres-warehouse:5432). I fix this by using environment variables for database connections."
+
+# Why test for unique keys?"
+
+Because duplicates destroy analytical accuracy. If a fact table has duplicate rows due to a failed Upsert, any SUM() or AVG() calculation will be inflated and wrong."
+
