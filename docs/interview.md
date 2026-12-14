@@ -276,3 +276,19 @@ It's usually a network context issue. My local test might point to localhost:543
 
 Because duplicates destroy analytical accuracy. If a fact table has duplicate rows due to a failed Upsert, any SUM() or AVG() calculation will be inflated and wrong."
 
+# How do you detect orphan fact records?"
+
+Anti-join: LEFT JOIN the fact table to the dimension and count rows where the dimension's key is NULL. Anything returned is an orphan and breaks downstream joins."
+
+# How do you test that your monthly table has no gaps?"
+
+I generate a date spine — every expected (year, month, location) combination — and anti-join it against the summary table. Any missing rows reveal silent pipeline failures."
+
+# How do you test extractors without hitting the API?"
+
+I use pytest's monkeypatch to inject fake JSON responses, so tests are fast, deterministic, and verify the parsing/transformation logic separately from network availability."
+
+# How do you confirm bad data is caught?"
+
+I inject bad values — negative rainfall, 150% humidity, impossible temperatures, invalid months — and assert either that they're filtered out or that a ValueError is raised. Testing the failure path is as important as the happy path."
+
