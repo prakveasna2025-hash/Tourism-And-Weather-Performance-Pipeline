@@ -105,3 +105,10 @@ Airflow often caches Python bytecode (__pycache__). I clear the cache on my loca
 
 I add guard clauses (if not data: return) in my validation and load functions. An empty batch is not an error; it just means there is no new data to process, so the pipeline should gracefully skip it and continue."
 
+# Wondow Function:
+
+1. LAG() window function — lets you look at the previous row (previous month) without a self-join. Used to compute Month-over-Month (MoM) percentage change.
+
+2. RANK() window function — ranks each month by tourist arrivals so you can find the "top months." Unlike ROW_NUMBER(), RANK() gives ties the same rank.
+
+
