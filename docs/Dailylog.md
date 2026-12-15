@@ -40,3 +40,11 @@ uv run python -m src.load.load_exchange_rate
 docker compose ps
 sudo chown -R 50000:0 logs/
 refresh docker.....
+
+
+# How to run sql folder muandully:
+
+for f in sql/analysis/*.sql; do
+    echo "=== Running: $f ==="
+    docker compose exec -T postgres-warehouse psql -U warehouse -d tourism_weather_dw < "$f" | tail -n 5
+done
