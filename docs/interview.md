@@ -292,3 +292,32 @@ I use pytest's monkeypatch to inject fake JSON responses, so tests are fast, det
 
 I inject bad values — negative rainfall, 150% humidity, impossible temperatures, invalid months — and assert either that they're filtered out or that a ValueError is raised. Testing the failure path is as important as the happy path."
 
+# How do you calculate month-over-month growth in SQL?"
+
+Use LAG(metric) OVER (ORDER BY year, month) to fetch the previous month's value, then compute (current - prev) / prev * 100, guarded with CASE for NULL/zero denominators."
+
+# Why use RANK() instead of ROW_NUMBER()?"
+
+RANK() gives tied values the same rank (and skips the next rank), which is correct for 'top N' queries. ROW_NUMBER() arbitrarily breaks ties, which can misrepresent the data."
+
+# When would you use AVG vs SUM?"
+
+Use AVG for rates/intensities like temperature or exchange rate; use SUM for additive flows like rainfall or tourist counts. Mixing them up is a classic analytical bug."
+
+# How do you measure seasonality or variability in SQL?"
+
+Use STDDEV_SAMP or STDDEV_POP alongside AVG, grouped by month, to see how variable each period is across years."
+
+# How is YoY different from MoM in SQL?"
+
+MoM uses LAG(x, 1), YoY uses LAG(x, 12). YoY removes seasonality — critical for tourism where December is always a peak. But LAG(12) requires the monthly series to have no gaps, or it silently grabs the wrong month."
+
+# How do you verify your monthly series is gap-free?"
+
+A completeness test against a date spine: cross-join every expected month with every location, anti-join against the actual table, assert zero missing. I run this in pytest as part of the CI suite."
+
+# Why use STDDEV_SAMP alongside AVG?"
+
+ The average hides instability. Two months can have the same average exchange rate but very different behavior — one flat, one volatile. STDDEV_SAMP tells you which is which.
+
+# 
