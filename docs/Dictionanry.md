@@ -112,3 +112,11 @@ I add guard clauses (if not data: return) in my validation and load functions. A
 2. RANK() window function — ranks each month by tourist arrivals so you can find the "top months." Unlike ROW_NUMBER(), RANK() gives ties the same rank.
 
 
+# Scram-sha-256 vs md5:
+
+Postgres auth methods (scram-sha-256 vs md5): PostgreSQL 16 defaults to SCRAM; older drivers (Power BI's Npgsql 4.0.17) can fail against it even with the right password.
+
+
+# Cashed Credentials:
+
+Power BI and Windows Credential Manager remember failed logins. Fixing the server doesn't help until the cache is cleared.
