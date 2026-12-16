@@ -335,3 +335,7 @@ We will retain the `staging` schema (created in `01_create_schemas.sql`) even th
 - `staging.stg_tourism_monthly` (cleaned tourism data)
 - `staging.stg_weather_daily` (cleaned weather data)
 - `staging.stg_exchange_rate_daily` (cleaned exchange rate data)
+
+
+D-010 — Local Postgres auth: md5 for Power BI compatibility
+PostgreSQL 16 defaults to scram-sha-256, but Power BI Desktop's bundled Npgsql 4.0.17 (the newest version Power BI supports) has known authentication failures against PostgreSQL 16 SCRAM. For local development, pg_hba.conf is set to md5 and the warehouse password is hashed with md5. In production, we would instead upgrade to a newer BI client with SCRAM support (or upgrade Postgres on the BI side's Npgsql 5+). Local-only workaround — not a production security posture.
