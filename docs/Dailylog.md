@@ -48,3 +48,38 @@ for f in sql/analysis/*.sql; do
     echo "=== Running: $f ==="
     docker compose exec -T postgres-warehouse psql -U warehouse -d tourism_weather_dw < "$f" | tail -n 5
 done
+
+
+
+# How to lock setup dashboard in pipeline ( BI X PSQL ):
+
+Step 1 — Test the TCP password from your host with Python:
+
+uv run python -c "
+import psycopg2
+conn = psycopg2.connect(host='localhost', port=5435, dbname='tourism_weather_dw', user='warehouse', password='warehouse')
+print('✅ TCP connection succeeded with password \"warehouse\"')
+conn.close()
+"
+
+
+ Step 2 — Check the auth method inside Postgres
+
+
+ docker compose exec postgres-warehouse cat /var/lib/postgresql/data/pg_hba.conf | grep -v '^#' | grep -v '^$'
+
+
+
+Step 3 — If it shows scram-sha-256, switch to md5 for local dev
+
+ # 1. Re-hash warehouse password using md5
+docker compose exec postgres-warehouse psql -U warehouse -d tourism_weather_dw -c "SET password_encryption = 'md5'; ALTER USER warehouse WITH PASSWORD 'warehouse';"
+
+# 2. Switch host auth method from scram-sha-256 to md5
+docker compose exec postgres-warehouse sed -i 's/scram-sha-256/md5/g' /var/lib/postgresql/data/pg_hba.conf
+
+# 3. Reload Postgres config (no container restart needed)
+docker compose exec postgres-warehouse psql -U warehouse -d tourism_weather_dw -c "SELECT pg_reload_conf();"
+
+
+
