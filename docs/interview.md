@@ -320,4 +320,11 @@ A completeness test against a date spine: cross-join every expected month with e
 
  The average hides instability. Two months can have the same average exchange rate but very different behavior — one flat, one volatile. STDDEV_SAMP tells you which is which.
 
-# 
+# Your Power BI chart shows the same value for every category — why?"
+
+The dimension column on the axis has no relationship to the fact/summary table, so Power BI evaluates a grand total. Fix: create the grouping column directly on the fact/summary table or add the missing relationship."
+
+# Why didn't you transform the data in Power Query?"
+
+Cleaning and joining live in the warehouse (ELT). Power BI only does presentation: relationships, calculated columns for labels/sort, and DAX measures for dynamic aggregation."
+
