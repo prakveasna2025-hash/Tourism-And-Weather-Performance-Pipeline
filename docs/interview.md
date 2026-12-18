@@ -328,3 +328,13 @@ The dimension column on the axis has no relationship to the fact/summary table, 
 
 Cleaning and joining live in the warehouse (ELT). Power BI only does presentation: relationships, calculated columns for labels/sort, and DAX measures for dynamic aggregation."
 
+# Why Mermaid instead of a PNG architecture diagram?"
+
+Mermaid is text — it diffs in Git, renders natively on GitHub, and lives next to the code it describes. A PNG goes stale the moment a table is renamed."
+
+
+# What limitations would you flag in this project?"
+
+Three: (1) the analysis window is 2019–2023 because the exchange-rate archive ends 2023-12; (2) tourism is national-only so it is replicated across the 3 location rows; (3) local auth uses md5 for Power BI compatibility. Each is documented in project_decisions.md rather than hidden."
+
+

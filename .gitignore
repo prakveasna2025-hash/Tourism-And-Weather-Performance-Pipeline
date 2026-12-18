@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 __pycache__/
 *.pyc
 .venv/
@@ -25,3 +25,9 @@ Thumbs.db
 .idea/
 logs/
 .env
+
+
+# Keep the exchange-rate CSV in Git because the extractor reads it as a local file
+!data/raw/exchange_rate_khr_usd_2003_2023.csv
+
+
