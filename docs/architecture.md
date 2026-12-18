@@ -1,4 +1,3 @@
-```markdown
 # Architecture
 
 ## Data Flow
@@ -50,3 +49,17 @@ flowchart LR
     DAG -.orchestrates.-> Validate
     DAG -.orchestrates.-> Load
     ANA --> PB
+```
+
+## Airflow DAG
+
+![Airflow DAG](images/airflow_dag.png)
+
+## Layers
+
+| Layer | Location | Purpose |
+|---|---|---|
+| Raw | `raw` schema | Immutable text data straight from sources |
+| Analytics | `analytics` schema | Typed facts, dimensions, aggregations, summary table |
+| Orchestration | Airflow DAG | Parallel extracts, validation barrier, single load, audit |
+| BI | Power BI | Dashboard on top of the analytics summary |
