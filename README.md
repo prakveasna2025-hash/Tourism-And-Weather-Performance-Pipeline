@@ -22,11 +22,6 @@ An end-to-end data pipeline that ingests Cambodia tourism, weather, and exchange
 | Summary table rows | 180 (3 cities × 60 months) |
 | Clean-room verified | ✅ fresh clone → 180 rows, 36/36 tests |
 
-**Dashboard preview:**
-
-![Arrivals & Weather](dashboard/screenshots/01_arrivals_weather_page.png)
-![Exchange Rate](dashboard/screenshots/02_exchange_rate_page.png)
-
 ---
 
 ## Table of Contents
@@ -77,8 +72,6 @@ NBC Exchange Rate    ─┘      exchange_rate.py         ─┘         │  SQ
 ~~~
 
 The Airflow DAG orchestrates: **3 parallel extracts** → **validation barrier** → **load** → **summary**. Every run writes an audit row to `analytics.pipeline_runs`.
-
-![Airflow DAG](docs/images/airflow_dag.png)
 
 ---
 
