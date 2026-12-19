@@ -338,3 +338,25 @@ Mermaid is text — it diffs in Git, renders natively on GitHub, and lives next 
 Three: (1) the analysis window is 2019–2023 because the exchange-rate archive ends 2023-12; (2) tourism is national-only so it is replicated across the 3 location rows; (3) local auth uses md5 for Power BI compatibility. Each is documented in project_decisions.md rather than hidden."
 
 
+# How do you prove your project is reproducible?"
+
+Clean-room test: clone into an empty directory, follow only the README. No local .env, no pre-existing data, no old Docker volumes. If something fails, the README is incomplete — fix the repo, commit, push, re-pull, re-test."
+
+# What bugs does a clean-room test catch that normal testing misses?"
+
+Bugs that only exist on a fresh machine: ad-hoc DB commands that were never saved to SQL, gitignored files the code depends on, Compose project-name collisions, Docker container UID/permission mismatches, half-attached networks. None of these exist on your laptop."
+
+
+# Your UPSERTs fail on a fresh clone with InvalidColumnReference: no unique or exclusion constraint matching the ON CONFLICT specification. Why?"
+
+ON CONFLICT requires a matching UNIQUE constraint. If the constraint was added via an ad-hoc psql command and never captured in the SQL bootstrap, a fresh clone has no constraint. Fix: put the ALTER TABLE ... ADD CONSTRAINT UNIQUE in a .sql file included in bootstrap_db.sh."
+
+# Why keep the DAG paused during a cleanroom test?"
+
+catchup=True with a 2019 start_date queues ~95 monthly runs. Combined with retries + exponential backoff, a single failing task can hold the run for 10+ minutes. For testing: keep DAG paused, trigger one manual run. For backfilling: let it run, but watch the scheduler."
+
+# Why chown 50000:0 instead of chmod 777?"
+
+The Airflow image's container user is UID 50000 (AIRFLOW_UID=50000). Bind-mount folders created by Docker as root aren't writable by UID 50000. Matching ownership to the container UID is the correct fix — chmod 777 works but is an anti-pattern that masks permission problems."
+
+
